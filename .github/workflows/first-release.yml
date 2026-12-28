@@ -5,7 +5,7 @@
 # it until a maintainer approves it on npmjs.com (Staged Packages, with 2FA).
 #
 # 1. npmjs.com, Access Tokens, Granular, permission "Read and write (stage only)"
-#    for the organisation: such a token can never publish by itself.
+#    for the scope @jobiba: such a token can never publish by itself.
 # 2. Put it in this repository's secret NPM_STAGE_TOKEN, run this workflow, approve.
 # 3. Delete the token and the secret. Add the trusted publisher (workflow
 #    publish.yml) and make the next release within 48 hours, or npm drops it.
