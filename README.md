@@ -1,13 +1,12 @@
 # n8n-nodes-jobiba
 
-AI job search and recruitment automation for [n8n](https://n8n.io), with [Jobiba](https://jobiba.com). Use the nodes in a workflow, or give them to n8n's AI Agent as tools.
+AI job search and recruitment automation for [n8n](https://n8n.io), with [Jobiba](https://jobiba.com). Use the node in a workflow, or give it to n8n's AI Agent as a tool.
 
-Two pairs of nodes:
-
-| Node | For | Sign-in |
-| --- | --- | --- |
-| **Jobiba AI Job Search** and **Jobiba AI Job Search Trigger** | Job seekers, job boards, researchers: search live job ads, start a workflow when a new job matches a search, read the pay listed for a role, look up a company | None needed. A free API key raises the daily allowance |
-| **Jobiba Hiring** and **Jobiba Hiring Trigger** | Employers and recruitment agencies: post jobs, track applicants, move hiring stages, add leads, get a hiring summary | Your Jobiba employer account, with one **Connect** button |
+| Node | What it is for |
+| --- | --- |
+| **Jobiba** | One node for both sides of hiring. Search live job ads, read the pay listed for a role, look up a company. With an employer account: post jobs, track applicants, move hiring stages, add leads, get a hiring summary |
+| **Jobiba AI Job Search Trigger** | Starts a workflow when a new job matches a search |
+| **Jobiba Hiring Trigger** | Starts a workflow on new applicants, stage changes, interviews and job deadlines |
 
 [Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Triggers](#triggers) · [Example workflows](#example-workflows) · [Limits](#limits) · [Compatibility](#compatibility) · [Resources](#resources)
 
@@ -23,9 +22,16 @@ More ways to install are in n8n's [community nodes guide](https://docs.n8n.io/in
 
 ## Credentials
 
-**Jobiba Jobs API** (optional, for the Jobiba AI Job Search nodes). Job search works without a credential: up to 5,000 jobs a day for each network address. On n8n Cloud that address is shared with other people, so add a key. Make a free key at [jobiba.com/job-feeds/api](https://jobiba.com/job-feeds/api) and paste it into the credential.
+The sign-in follows what you work with:
 
-**Jobiba Hiring OAuth2 API** (for the Jobiba Hiring nodes). You need a [Jobiba employer account](https://jobiba.com/employer).
+| Resource | Sign-in |
+| --- | --- |
+| Job Search, Salary, Company | **Authentication: None** (nothing to set up) or **API Key** (Jobiba Jobs API) |
+| Job, Applicant, Lead, Account | Jobiba Hiring OAuth2 API |
+
+**Jobiba Jobs API** (optional). Job search works without a credential: up to 5,000 jobs a day for each network address. On n8n Cloud that address is shared with other people, so choose **API Key**. Make a free key at [jobiba.com/job-feeds/api](https://jobiba.com/job-feeds/api) and paste it into the credential. Jobiba AI Job Search Trigger takes the same key.
+
+**Jobiba Hiring OAuth2 API** (for your own jobs, applicants and leads, and for Jobiba Hiring Trigger). You need a [Jobiba employer account](https://jobiba.com/employer).
 
 1. Add the credential in n8n and choose **Connect**.
 2. Sign in to Jobiba in the window that opens. Jobiba shows what n8n may do.
@@ -35,16 +41,16 @@ There is no client ID or secret to copy: n8n registers itself. n8n renews the si
 
 ## Operations
 
-### Jobiba AI Job Search
+### Public job data
 
 | Resource | Operation | What it does |
 | --- | --- | --- |
-| Job | Search | Searches live job ads, newest first, by job title, location, country, company, work mode, job type, experience level and whether the ad lists pay |
-| Job | Get | Gets one job ad with its full description |
+| Job Search | Search | Searches live job ads, newest first, by job title, location, country, company, work mode, job type, experience level and whether the ad lists pay |
+| Job Search | Get | Gets one job ad with its full description |
 | Salary | Get | Gets the pay listed in job ads for a role: median and range, with the number of ads behind it. No item when there are too few ads |
 | Company | Get | Gets a company: industry, website, open jobs and whether its page is verified |
 
-### Jobiba Hiring
+### Your employer account
 
 | Resource | Operation | What it does |
 | --- | --- | --- |
@@ -56,14 +62,14 @@ There is no client ID or secret to copy: n8n registers itself. n8n renews the si
 | Job | Score | Scores a job, or a draft, on clarity, pay, skills and wording, with what to fix |
 | Job | Get Health | Gets what holds a job back and what to do |
 | Applicant | Get Many | Gets the newest applicants of one job or of every job |
-| Applicant | Get Top | Gets the best-fitting applicants of a job, with reasons and gaps |
+| Applicant | Get Top | Gets the best-fitting applicants of a job, with reasons and gaps. **Lowest Score** keeps only the ones that score at least that |
 | Applicant | Move to Stage | Moves an applicant to a hiring stage. The candidate is emailed for most stages |
 | Applicant | Add Note | Adds an internal note. The candidate never sees it |
 | Lead | Add | Adds a person from your own form or ad to a job. The lead is not contacted |
-| Lead | Get Many | Gets your leads and whether each has applied |
+| Lead | Get Many | Gets your leads and whether each has applied, of every job or of one |
 | Account | Get Hiring Summary | Gets open jobs, applicants by stage, and views and clicks of the last 30 days |
 
-Both nodes can also be used as tools by n8n's AI Agent node. Give an agent only what it may do: **Move to Stage** emails candidates.
+The node can also be used as a tool by n8n's AI Agent node. Give an agent only what it may do: **Move to Stage** emails candidates.
 
 Applicant contact details and CVs stay on Jobiba. Each applicant row carries a link to your applicants screen.
 

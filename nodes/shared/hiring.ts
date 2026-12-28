@@ -240,3 +240,9 @@ export async function searchMyApplicants(
 /** The chosen id of a "From List" / "ID" field. */
 export const idOf = (context: IExecuteFunctions, name: string, itemIndex: number): string =>
 	String(context.getNodeParameter(name, itemIndex, '', { extractValue: true }) ?? '').trim();
+
+/** The same for a field inside a collection, which n8n hands over as it was chosen. */
+export const chosenId = (value: unknown): string => {
+	const picked = value as { __rl?: boolean; value?: unknown } | string | undefined;
+	return String((typeof picked === 'object' ? picked?.value : picked) ?? '').trim();
+};

@@ -1,0 +1,46 @@
+{
+	"node": "@jobiba/n8n-nodes-jobiba.jobiba",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": [
+		"Miscellaneous",
+		"Productivity"
+	],
+	"alias": [
+		"jobs",
+		"job search",
+		"AI job search",
+		"job board",
+		"job alerts",
+		"jobs API",
+		"vacancies",
+		"careers",
+		"remote jobs",
+		"salary",
+		"pay data",
+		"hiring",
+		"recruitment",
+		"recruiting",
+		"HR",
+		"ATS",
+		"applicant tracking",
+		"applicants",
+		"candidates",
+		"job posting",
+		"post a job",
+		"interview",
+		"leads"
+	],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://jobiba.com/developers/n8n-integration"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://jobiba.com/developers/n8n-integration"
+			}
+		]
+	}
+}

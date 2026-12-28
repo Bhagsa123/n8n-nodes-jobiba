@@ -151,20 +151,8 @@ const limitField = (max: number): INodeProperties => ({
 	description: 'Max number of results to return',
 });
 
+/** The employer account: its jobs, applicants and leads. Sign-in: OAuth2. */
 export const hiringFields: INodeProperties[] = [
-	{
-		displayName: 'Resource',
-		name: 'resource',
-		type: 'options',
-		noDataExpression: true,
-		options: [
-			{ name: 'Account', value: 'account' },
-			{ name: 'Applicant', value: 'applicant' },
-			{ name: 'Job', value: 'job' },
-			{ name: 'Lead', value: 'lead' },
-		],
-		default: 'job',
-	},
 	{
 		displayName: 'Operation',
 		name: 'operation',
@@ -359,6 +347,7 @@ export const hiringFields: INodeProperties[] = [
 		displayName: 'Days',
 		name: 'days',
 		type: 'number',
+		required: true,
 		typeOptions: { minValue: 1, maxValue: 90 },
 		default: 30,
 		description: 'How many days the job stays open, from 1 to 90',
@@ -375,19 +364,27 @@ export const hiringFields: INodeProperties[] = [
 	},
 
 	/* ───── job: get many ───── */
-	{
-		displayName: 'Status',
-		name: 'status',
-		type: 'options',
-		default: '',
-		options: [
-			{ name: 'All', value: '' },
-			{ name: 'Closed', value: 'closed' },
-			{ name: 'Open', value: 'active' },
-		],
-		...show('job', 'getAll'),
-	},
 	{ ...limitField(0), ...show('job', 'getAll') },
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		...show('job', 'getAll'),
+		options: [
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				default: 'active',
+				options: [
+					{ name: 'Closed', value: 'closed' },
+					{ name: 'Open', value: 'active' },
+				],
+			},
+		],
+	},
 
 	/* ───── job: draft ───── */
 	{
@@ -463,6 +460,7 @@ export const hiringFields: INodeProperties[] = [
 		displayName: 'What to Score',
 		name: 'scoreSource',
 		type: 'options',
+		required: true,
 		default: 'job',
 		options: [
 			{ name: 'A Draft', value: 'draft' },
@@ -521,26 +519,43 @@ export const hiringFields: INodeProperties[] = [
 		...show('applicant', 'addNote'),
 	},
 	{
-		displayName: 'Note for Your Team',
-		name: 'note',
-		type: 'string',
-		typeOptions: { rows: 3 },
-		default: '',
-		description: 'Optional. The candidate never sees it.',
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
 		...show('applicant', 'move'),
+		options: [
+			{
+				displayName: 'Note for Your Team',
+				name: 'note',
+				type: 'string',
+				typeOptions: { rows: 3 },
+				default: '',
+				description: 'Up to 1,000 characters. The candidate never sees it.',
+			},
+		],
 	},
 	{ ...jobField(true, 'The job whose applicants are ranked'), ...show('applicant', 'getTop') },
-	{ ...jobField(false, 'Leave empty for every job of yours'), ...show('applicant', 'getAll') },
 	{ ...limitField(50), ...show('applicant', 'getAll', 'getTop') },
 	{
-		displayName: 'Lowest Score',
-		name: 'minScore',
-		type: 'number',
-		typeOptions: { minValue: 0, maxValue: 100 },
-		default: 0,
-		description:
-			'From 0 to 100. 0 returns everyone, best first. Jobiba recommends a shortlist from 70.',
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
 		...show('applicant', 'getTop'),
+		options: [
+			{
+				displayName: 'Lowest Score',
+				name: 'minScore',
+				type: 'number',
+				typeOptions: { minValue: 0, maxValue: 100 },
+				default: 70,
+				description:
+					'From 0 to 100. Without this filter everyone is returned, best first. Jobiba recommends a shortlist from 70.',
+			},
+		],
 	},
 	{
 		displayName: 'Filters',
@@ -566,6 +581,7 @@ export const hiringFields: INodeProperties[] = [
 				default: false,
 				description: 'Whether to include applications the candidate has withdrawn',
 			},
+			jobField(false, 'Only applicants of this job. Without it: every job of yours.'),
 			{
 				displayName: 'Stage',
 				name: 'stage',
@@ -622,18 +638,24 @@ export const hiringFields: INodeProperties[] = [
 			},
 		],
 	},
-	{ ...jobField(false, 'Leave empty for every job of yours'), ...show('lead', 'getAll') },
-	{
-		displayName: 'Who',
-		name: 'who',
-		type: 'options',
-		default: 'all',
-		options: [
-			{ name: 'All Leads', value: 'all' },
-			{ name: 'Leads Who Applied', value: 'applied' },
-			{ name: 'Leads Who Have Not Applied', value: 'notApplied' },
-		],
-		...show('lead', 'getAll'),
-	},
 	{ ...limitField(50), ...show('lead', 'getAll') },
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		...show('lead', 'getAll'),
+		options: [
+			{
+				displayName: 'Applied',
+				name: 'applied',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to return the leads who applied (on) or the ones who have not applied (off). Without this filter: all leads.',
+			},
+			jobField(false, 'Only leads of this job. Without it: every job of yours.'),
+		],
+	},
 ];

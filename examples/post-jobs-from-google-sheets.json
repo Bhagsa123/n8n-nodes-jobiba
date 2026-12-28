@@ -50,7 +50,7 @@
     {
       "id": "post-job",
       "name": "Post job",
-      "type": "@jobiba/n8n-nodes-jobiba.jobibaHiring",
+      "type": "@jobiba/n8n-nodes-jobiba.jobiba",
       "typeVersion": 1,
       "position": [
         240,

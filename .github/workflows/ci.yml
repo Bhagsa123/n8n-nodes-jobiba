@@ -30,5 +30,11 @@ jobs:
       - name: Run lint
         run: 'npm run lint'
 
-      - name: Run build
-        run: 'npm run build'
+      - name: Build and test
+        run: 'npm test'
+
+      # The check n8n's reviewers run, with its newest rules. A warning is a refusal at the review.
+      - name: n8n's package scan, no warning allowed
+        run: |
+          npm run scan 2>&1 | tee scan.txt
+          ! grep -q "lint warning" scan.txt

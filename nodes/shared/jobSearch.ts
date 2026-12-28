@@ -53,6 +53,14 @@ export const JOB_FILTERS: INodeProperties[] = [
 		],
 	},
 	{
+		displayName: 'Job Title',
+		name: 'keyword',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. Data Analyst',
+		description: 'Words the job title holds. Leave empty for every title.',
+	},
+	{
 		displayName: 'Job Type',
 		name: 'jobType',
 		type: 'options',
@@ -83,9 +91,9 @@ export const JOB_FILTERS: INodeProperties[] = [
 	},
 ];
 
-export function jobQuery(keyword: string, filters: IDataObject): IDataObject {
+export function jobQuery(filters: IDataObject): IDataObject {
 	return filled({
-		q: keyword.trim(),
+		q: String(filters.keyword ?? '').trim(),
 		location: filters.location,
 		country: filters.country,
 		company: filters.company,

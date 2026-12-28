@@ -34,8 +34,8 @@
           ]
         },
         "event": "newJob",
-        "keyword": "data analyst",
         "filters": {
+          "keyword": "data analyst",
           "country": "US",
           "workMode": "REMOTE"
         }

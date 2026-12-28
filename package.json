@@ -1,6 +1,6 @@
 {
 	"name": "@jobiba/n8n-nodes-jobiba",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "AI job search and recruitment automation for n8n: get new jobs that match a search, post jobs, track applicants, move hiring stages, add leads and read pay data with Jobiba.",
 	"license": "MIT",
 	"homepage": "https://jobiba.com/developers/n8n-integration",
@@ -51,6 +51,7 @@
 		"dev": "n8n-node dev",
 		"lint": "n8n-node lint",
 		"lint:fix": "n8n-node lint --fix",
+		"scan": "npx -y @n8n/scan-community-package@latest .",
 		"test": "npm run build && node --test test/*.test.js",
 		"release": "n8n-node release",
 		"prepublishOnly": "n8n-node prerelease"
@@ -67,9 +68,8 @@
 			"dist/credentials/JobibaJobsApi.credentials.js"
 		],
 		"nodes": [
-			"dist/nodes/JobibaJobs/JobibaJobs.node.js",
+			"dist/nodes/Jobiba/Jobiba.node.js",
 			"dist/nodes/JobibaJobs/JobibaJobsTrigger.node.js",
-			"dist/nodes/JobibaHiring/JobibaHiring.node.js",
 			"dist/nodes/JobibaHiring/JobibaHiringTrigger.node.js"
 		]
 	},

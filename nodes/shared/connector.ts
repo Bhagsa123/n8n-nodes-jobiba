@@ -133,8 +133,10 @@ export const jobsApi = async (context: JobibaContext, call: Call) =>
 		credential: (await hasJobsKey(context)) ? JOBS_CREDENTIAL : undefined,
 	});
 
+/** The node asks for the key by its Authentication field; the trigger takes one when it is set. */
 export async function hasJobsKey(context: JobibaContext): Promise<boolean> {
-	if (!context.getNode().credentials?.[JOBS_CREDENTIAL]) return false;
+	const { credentials, parameters } = context.getNode();
+	if (parameters?.authentication === 'none' || !credentials?.[JOBS_CREDENTIAL]) return false;
 	const credential = await context.getCredentials<{ apiKey?: string }>(JOBS_CREDENTIAL);
 	return Boolean(credential.apiKey);
 }

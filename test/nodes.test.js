@@ -6,13 +6,12 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { NodeApiError } = require('n8n-workflow');
 
-const { JobibaHiring } = require('../dist/nodes/JobibaHiring/JobibaHiring.node.js');
+const { Jobiba } = require('../dist/nodes/Jobiba/Jobiba.node.js');
 const { JobibaHiringTrigger } = require('../dist/nodes/JobibaHiring/JobibaHiringTrigger.node.js');
-const { JobibaJobs } = require('../dist/nodes/JobibaJobs/JobibaJobs.node.js');
 const { JobibaJobsTrigger } = require('../dist/nodes/JobibaJobs/JobibaJobsTrigger.node.js');
 const pkg = require('../package.json');
 
-const node = (credentials) => ({ id: '1', name: 'Jobiba', type: 'x', typeVersion: 1, position: [0, 0], parameters: {}, credentials });
+const node = (credentials, parameters = {}) => ({ id: '1', name: 'Jobiba', type: 'x', typeVersion: 1, position: [0, 0], parameters, credentials });
 
 /** A stand-in for the part of n8n a node talks to. `params` holds only what the editor shows. */
 function n8n({ params = {}, answer, credentials, mode = 'trigger', memory = {}, items = [{ json: {} }] }) {
@@ -25,7 +24,7 @@ function n8n({ params = {}, answer, credentials, mode = 'trigger', memory = {}, 
 	return {
 		calls,
 		memory,
-		getNode: () => node(credentials),
+		getNode: () => node(credentials, params),
 		getInputData: () => items,
 		continueOnFail: () => false,
 		getMode: () => mode,
@@ -55,7 +54,7 @@ const path = (call) => `${call.method} ${call.url.replace('https://jobiba.com', 
 
 test('every request goes to jobiba.com over https, with the package name and no secret in the address', async () => {
 	const c = n8n({ params: { resource: 'account', operation: 'getSummary' }, answer: () => ({ dashboardUrl: 'd' }) });
-	await run(JobibaHiring, c);
+	await run(Jobiba, c);
 	assert.equal(path(c.calls[0]), 'GET /api/v1/hiring/summary');
 	assert.equal(c.calls[0].credential, 'jobibaHiringOAuth2Api');
 	assert.equal(c.calls[0].headers['User-Agent'], 'n8n-nodes-jobiba');
@@ -69,7 +68,7 @@ test('Post sends filled fields only, turns the skills text into a list and passe
 		},
 		answer: () => ({ job: { id: 'j1', title: 'Accountant', url: 'u', companyName: 'X' }, existing: true }),
 	});
-	const [row] = await run(JobibaHiring, c);
+	const [row] = await run(Jobiba, c);
 	assert.equal(path(c.calls[0]), 'POST /api/v1/hiring/jobs');
 	assert.deepEqual(c.calls[0].body, {
 		title: 'Accountant', description: 'Keeps the books of the firm.', location: 'Pune, India',
@@ -84,7 +83,7 @@ test('a refusal reaches the person in Jobiba\'s own words, also through the erro
 			params: { resource: 'job', operation: 'close', jobId: 'j1' },
 			answer: () => { throw wrap(Object.assign(new Error('Request failed with status code 422'), { response: { status: 422, data: { error: 'No job with that ID belongs to your account.' } } })); },
 		});
-		await assert.rejects(run(JobibaHiring, c), (error) => error instanceof NodeApiError && error.message === 'No job with that ID belongs to your account.');
+		await assert.rejects(run(Jobiba, c), (error) => error instanceof NodeApiError && error.message === 'No job with that ID belongs to your account.');
 	}
 });
 
@@ -93,54 +92,113 @@ test('a plan without the operation says so and links the plans', async () => {
 		params: { resource: 'job', operation: 'getHealth', jobId: 'j1' },
 		answer: () => { throw Object.assign(new Error('403'), { response: { status: 403, data: { error: "This is not part of the account's Jobiba plan.", upgradeUrl: 'https://jobiba.com/employer/dashboard/billing' } } }); },
 	});
-	await assert.rejects(run(JobibaHiring, c), (error) => /plan/.test(error.message) && /billing/.test(error.description));
+	await assert.rejects(run(Jobiba, c), (error) => /plan/.test(error.message) && /billing/.test(error.description));
 });
 
 test('an email address is sent in the body, never in the web address', async () => {
 	const c = n8n({
-		params: { resource: 'applicant', operation: 'getAll', jobId: '', limit: 50, filters: { email: 'a@example.com' } },
+		params: { resource: 'applicant', operation: 'getAll', limit: 50, filters: { email: 'a@example.com', jobId: { __rl: true, mode: 'list', value: 'j1' } } },
 		answer: () => ({ applicants: [], dashboardUrl: 'd' }),
 	});
-	await run(JobibaHiring, c);
+	await run(Jobiba, c);
 	assert.equal(path(c.calls[0]), 'POST /api/v1/hiring/applicants/find');
 	assert.equal(c.calls[0].qs, undefined);
-	assert.equal(c.calls[0].body.email, 'a@example.com');
+	assert.deepEqual(c.calls[0].body, { limit: 50, jobId: 'j1', email: 'a@example.com' });
 });
 
 test('Get Many leaves withdrawn applications out unless asked', async () => {
 	const applicants = [{ id: '1', name: 'A', status: 'APPLIED' }, { id: '2', name: 'B', status: 'APPLIED', withdrawnByCandidate: true }];
-	const base = { resource: 'applicant', operation: 'getAll', jobId: '', limit: 50 };
-	assert.equal((await run(JobibaHiring, n8n({ params: { ...base, filters: {} }, answer: () => ({ applicants }) }))).length, 1);
-	assert.equal((await run(JobibaHiring, n8n({ params: { ...base, filters: { withdrawn: true } }, answer: () => ({ applicants }) }))).length, 2);
+	const base = { resource: 'applicant', operation: 'getAll', limit: 50 };
+	assert.equal((await run(Jobiba, n8n({ params: { ...base, filters: {} }, answer: () => ({ applicants }) }))).length, 1);
+	assert.equal((await run(Jobiba, n8n({ params: { ...base, filters: { withdrawn: true } }, answer: () => ({ applicants }) }))).length, 2);
 });
 
 test('job search works without a credential, pages by number and stops at the limit', async () => {
 	const jobs = Array.from({ length: 230 }, (_, i) => ({ id: String(i) }));
 	const answer = ({ qs }) => ({ jobs: jobs.slice(((qs.page || 1) - 1) * qs.limit, (qs.page || 1) * qs.limit), meta: { nextPage: (qs.page || 1) * qs.limit < jobs.length ? (qs.page || 1) + 1 : null, nextCursor: null } });
-	const c = n8n({ params: { resource: 'job', operation: 'search', keyword: ' nurse ', returnAll: false, limit: 150, filters: { level: ['mid', 'senior'], payListed: true, workMode: '' } }, answer });
-	const rows = await run(JobibaJobs, c);
+	const c = n8n({ params: { authentication: 'none', resource: 'jobSearch', operation: 'search', returnAll: false, limit: 150, filters: { keyword: ' nurse ', level: ['mid', 'senior'], payListed: true, workMode: '' } }, answer });
+	const rows = await run(Jobiba, c);
 	assert.equal(rows.length, 150);
 	assert.equal(new Set(rows.map((r) => r.id)).size, 150);
 	assert.deepEqual(c.calls[0].qs, { q: 'nurse', level: 'mid,senior', pay: 'listed', limit: 100 });
 	assert.equal(c.calls[0].credential, undefined);
-	const all = n8n({ params: { resource: 'job', operation: 'search', keyword: '', returnAll: true, filters: {} }, answer });
-	assert.equal((await run(JobibaJobs, all)).length, 230);
+	const all = n8n({ params: { authentication: 'none', resource: 'jobSearch', operation: 'search', returnAll: true, filters: { keyword: '' } }, answer });
+	assert.equal((await run(Jobiba, all)).length, 230);
 });
 
 test('with an API key the search signs its requests and pages by cursor', async () => {
 	const c = n8n({
 		credentials: { jobibaJobsApi: { id: '1', name: 'key' } },
-		params: { resource: 'job', operation: 'search', keyword: '', returnAll: true, filters: {} },
+		params: { authentication: 'apiKey', resource: 'jobSearch', operation: 'search', returnAll: true, filters: {} },
 		answer: ({ qs }) => (qs.cursor ? { jobs: [{ id: 'b' }], meta: {} } : { jobs: [{ id: 'a' }], meta: { nextCursor: 'c1', nextPage: 2 } }),
 	});
-	assert.deepEqual((await run(JobibaJobs, c)).map((r) => r.id), ['a', 'b']);
+	assert.deepEqual((await run(Jobiba, c)).map((r) => r.id), ['a', 'b']);
 	assert.equal(c.calls[1].qs.cursor, 'c1');
 	assert.equal(c.calls[1].credential, 'jobibaJobsApi');
 });
 
+test('Authentication "None" sends no key, even when one is still on the node', async () => {
+	const c = n8n({
+		credentials: { jobibaJobsApi: { id: '1', name: 'key' } },
+		params: { authentication: 'none', resource: 'company', operation: 'get', companyName: 'Acme' },
+		answer: () => ({ found: false }),
+	});
+	await run(Jobiba, c);
+	assert.equal(c.calls[0].credential, undefined);
+});
+
+test('the filters of the hiring lists reach Jobiba, and nothing is sent for the ones left out', async () => {
+	const jobId = { __rl: true, mode: 'id', value: 'j1' };
+	const lead = (filters) => n8n({ params: { resource: 'lead', operation: 'getAll', limit: 20, filters }, answer: () => ({ leads: [] }) });
+	const some = lead({ jobId, applied: false });
+	await run(Jobiba, some);
+	assert.deepEqual(some.calls[0].qs, { jobId: 'j1', applied: false, limit: 20 });
+	const all = lead({});
+	await run(Jobiba, all);
+	assert.deepEqual(all.calls[0].qs, { limit: 20 });
+
+	const jobs = n8n({ params: { resource: 'job', operation: 'getAll', limit: 10, filters: { status: 'closed' } }, answer: () => ({ jobs: [] }) });
+	await run(Jobiba, jobs);
+	assert.deepEqual(jobs.calls[0].qs, { status: 'closed', limit: 10, offset: 0 });
+
+	const ranked = { job: { id: 'j1' }, applicants: [{ applicationId: 'a', score: 82 }, { applicationId: 'b', score: 40 }] };
+	const top = (filters) => n8n({ params: { resource: 'applicant', operation: 'getTop', jobId: 'j1', limit: 50, filters }, answer: () => ranked });
+	assert.equal((await run(Jobiba, top({}))).length, 2);
+	assert.equal((await run(Jobiba, top({ minScore: 70 }))).length, 1);
+
+	const move = n8n({ params: { resource: 'applicant', operation: 'move', applicationId: 'a', stage: 'INTERVIEW', additionalFields: { note: 'Strong' } }, answer: () => ({ application: {}, job: {} }) });
+	await run(Jobiba, move);
+	assert.deepEqual(move.calls[0].body, { status: 'INTERVIEW', note: 'Strong' });
+});
+
+/* ───── what n8n's review asks of the descriptions ───── */
+
+const NODES = [Jobiba, JobibaHiringTrigger, JobibaJobsTrigger];
+
+test('one regular node; every optional field sits in a collection', () => {
+	const regular = NODES.map((N) => new N().description).filter((d) => !d.group.includes('trigger'));
+	assert.deepEqual(regular.map((d) => d.name), ['jobiba']);
+	const free = ['resource', 'operation', 'authentication', 'returnAll', 'limit', 'event'];
+	for (const field of regular[0].properties)
+		assert.ok(free.includes(field.name) || ['collection', 'notice'].includes(field.type) || field.required === true, `${field.name} is optional at the top level`);
+});
+
+test('exactly one sign-in shows for each resource, and none for public data without a key', () => {
+	const { credentials, properties } = new Jobiba().description;
+	const shown = (parameters) => credentials.filter((c) => Object.entries(c.displayOptions.show).every(([name, values]) => values.includes(parameters[name]))).map((c) => c.name);
+	const resources = properties.find((p) => p.name === 'resource').options.map((o) => o.value);
+	assert.equal(resources.length, 7);
+	for (const resource of resources) {
+		const isPublic = ['company', 'jobSearch', 'salary'].includes(resource);
+		assert.deepEqual(shown({ resource, authentication: 'none' }), isPublic ? [] : ['jobibaHiringOAuth2Api'], resource);
+		assert.deepEqual(shown({ resource, authentication: 'apiKey' }), [isPublic ? 'jobibaJobsApi' : 'jobibaHiringOAuth2Api'], resource);
+		assert.ok(properties.some((p) => p.name === 'operation' && p.displayOptions.show.resource.includes(resource)), resource);
+	}
+});
+
 test('no pay figure means no item, never a guess', async () => {
 	const c = n8n({ params: { resource: 'salary', operation: 'get', role: 'Unicorn Tamer', additionalFields: {} }, answer: () => ({ available: false }) });
-	assert.deepEqual(await run(JobibaJobs, c), []);
+	assert.deepEqual(await run(Jobiba, c), []);
 });
 
 /* ───── triggers ───── */
@@ -229,7 +287,7 @@ test('New Job: an old job that moves into view when another closes is not new', 
 	const start = Date.now();
 	let all = Array.from({ length: 60 }, (_, i) => ({ id: `m${i}`, createdAt: at(start - i * HOUR) }));
 	const answer = ({ qs }) => ({ jobs: all.slice(0, qs.limit), meta: { nextPage: null } });
-	const c = n8n({ params: { event: 'newJob', keyword: 'analyst', filters: {} }, answer });
+	const c = n8n({ params: { event: 'newJob', filters: { keyword: 'analyst' } }, answer });
 	assert.equal(await poll(JobibaJobsTrigger, c), null);
 	later(c.memory);
 	all = all.filter((j) => j.id !== 'm5');
@@ -244,8 +302,8 @@ test('New Job: an old job that moves into view when another closes is not new', 
 
 test('the package has no runtime dependency and names every node and credential', () => {
 	assert.equal(pkg.dependencies, undefined);
-	assert.equal(pkg.n8n.nodes.length, 4);
+	assert.equal(pkg.n8n.nodes.length, 3);
 	for (const file of [...pkg.n8n.nodes, ...pkg.n8n.credentials]) assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', file)), file);
-	const text = JSON.stringify([JobibaHiring, JobibaHiringTrigger, JobibaJobs, JobibaJobsTrigger].map((N) => new N().description));
+	const text = JSON.stringify(NODES.map((N) => new N().description));
 	assert.doesNotMatch(text, /upgrade|payment|—|–/i);
 });

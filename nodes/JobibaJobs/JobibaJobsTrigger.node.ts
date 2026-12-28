@@ -22,7 +22,7 @@ export class JobibaJobsTrigger implements INodeType {
 		icon: { light: 'file:../../icons/jobiba.svg', dark: 'file:../../icons/jobiba.dark.svg' },
 		group: ['trigger'],
 		version: [1],
-		subtitle: '={{ $parameter["keyword"] || "every new job" }}',
+		subtitle: '={{ $parameter["filters"]["keyword"] || "every new job" }}',
 		description: 'Starts the workflow when a new job matches your search',
 		defaults: { name: 'Jobiba AI Job Search Trigger' },
 		polling: true,
@@ -54,27 +54,18 @@ export class JobibaJobsTrigger implements INodeType {
 				default: 'newJob',
 			},
 			{
-				displayName: 'Job Title',
-				name: 'keyword',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. Data Analyst',
-				description: 'Words the job title holds. Leave empty for every title.',
-			},
-			{
 				displayName: 'Filters',
 				name: 'filters',
 				type: 'collection',
 				placeholder: 'Add Filter',
-				default: {},
+				default: { keyword: '' },
 				options: JOB_FILTERS,
 			},
 		],
 	};
 
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
-		const keyword = String(this.getNodeParameter('keyword', '') ?? '');
-		const query = jobQuery(keyword, this.getNodeParameter('filters', {}) as IDataObject);
+		const query = jobQuery(this.getNodeParameter('filters', {}) as IDataObject);
 
 		const rows = await newRows(
 			this,

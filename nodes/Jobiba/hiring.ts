@@ -1,61 +1,16 @@
-import type {
-	IDataObject,
-	IExecuteFunctions,
-	INodeExecutionData,
-	INodeType,
-	INodeTypeDescription,
-} from 'n8n-workflow';
-import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
+import { NodeOperationError } from 'n8n-workflow';
 
-import { HIRING_CREDENTIAL, hiringApi, nodeError, toAmount, toList } from '../shared/connector';
+import { hiringApi, toAmount, toList } from '../shared/connector';
 import {
+	chosenId,
 	idOf,
 	jobRow,
 	leadRow,
 	listApplicants,
 	listJobs,
 	rankApplicants,
-	searchMyApplicants,
-	searchMyJobs,
 } from '../shared/hiring';
-import { hiringFields } from './fields';
-
-export class JobibaHiring implements INodeType {
-	description: INodeTypeDescription = {
-		displayName: 'Jobiba Hiring',
-		name: 'jobibaHiring',
-		icon: { light: 'file:../../icons/jobiba.svg', dark: 'file:../../icons/jobiba.dark.svg' },
-		group: ['transform'],
-		version: [1],
-		subtitle: '={{ $parameter["operation"] + ": " + $parameter["resource"] }}',
-		description:
-			'Post jobs, track applicants, move hiring stages and add leads in your employer account',
-		defaults: { name: 'Jobiba Hiring' },
-		inputs: [NodeConnectionTypes.Main],
-		outputs: [NodeConnectionTypes.Main],
-		usableAsTool: true,
-		credentials: [{ name: HIRING_CREDENTIAL, required: true }],
-		properties: hiringFields,
-	};
-
-	methods = { listSearch: { searchMyJobs, searchMyApplicants } };
-
-	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
-		const items = this.getInputData();
-		const out: INodeExecutionData[] = [];
-
-		for (let i = 0; i < items.length; i++) {
-			try {
-				const rows = await runHiring(this, i);
-				out.push(...rows.map((json) => ({ json, pairedItem: { item: i } })));
-			} catch (error) {
-				if (!this.continueOnFail()) throw nodeError(this, error, i);
-				out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
-			}
-		}
-		return [out];
-	}
-}
 
 const pay = (fields: IDataObject): IDataObject => ({
 	salaryMin: toAmount(fields.payMin),
@@ -110,7 +65,8 @@ const moved = (data: IDataObject): IDataObject => {
 const jobPath = (context: IExecuteFunctions, i: number): string =>
 	`jobs/${encodeURIComponent(idOf(context, 'jobId', i))}`;
 
-async function runHiring(context: IExecuteFunctions, i: number): Promise<IDataObject[]> {
+/** Account, Applicant, Job and Lead: one item in, its rows out. */
+export async function runHiring(context: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 	const text = (name: string) => String(context.getNodeParameter(name, i, '') ?? '').trim();
 	const fields = (name: string) => context.getNodeParameter(name, i, {}) as IDataObject;
 	const number = (name: string, otherwise: number) =>
@@ -178,7 +134,9 @@ async function runHiring(context: IExecuteFunctions, i: number): Promise<IDataOb
 			return [{ id: job.id, title: job.title, open: job.open, expiresAt: job.expiresAt ?? null }];
 		}
 		case 'job.getAll':
-			return (await listJobs(context, text('status'), number('limit', 50), i)).map(jobRow);
+			return (
+				await listJobs(context, String(fields('filters').status ?? ''), number('limit', 50), i)
+			).map(jobRow);
 		case 'job.draft': {
 			const brief = fields('brief');
 			const data = await hiringApi(context, {
@@ -271,7 +229,7 @@ async function runHiring(context: IExecuteFunctions, i: number): Promise<IDataOb
 			const rows = await listApplicants(
 				context,
 				{
-					jobId: idOf(context, 'jobId', i),
+					jobId: chosenId(filters.jobId),
 					status: filters.stage,
 					email: filters.email,
 					limit: number('limit', 50),
@@ -281,7 +239,7 @@ async function runHiring(context: IExecuteFunctions, i: number): Promise<IDataOb
 			return filters.withdrawn ? rows : rows.filter((row) => !row.withdrawn);
 		}
 		case 'applicant.getTop': {
-			const least = number('minScore', 0);
+			const least = Number(fields('filters').minScore ?? 0);
 			const rows = await rankApplicants(context, idOf(context, 'jobId', i), number('limit', 50), i);
 			return rows.filter((row) => (row.score as number) >= least);
 		}
@@ -292,10 +250,10 @@ async function runHiring(context: IExecuteFunctions, i: number): Promise<IDataOb
 					await hiringApi(context, {
 						method: 'PATCH',
 						path: `applicants/${encodeURIComponent(idOf(context, 'applicationId', i))}`,
-						body: {
-							status: action === 'applicant.move' ? text('stage') : undefined,
-							note: text('note'),
-						},
+						body:
+							action === 'applicant.move'
+								? { status: text('stage'), note: fields('additionalFields').note }
+								: { note: text('note') },
 						itemIndex: i,
 					}),
 				),
@@ -319,13 +277,13 @@ async function runHiring(context: IExecuteFunctions, i: number): Promise<IDataOb
 			return [{ ...leadRow(data.lead as IDataObject), created: data.created }];
 		}
 		case 'lead.getAll': {
-			const who = text('who');
+			const filters = fields('filters');
 			const data = await hiringApi(context, {
 				path: 'leads',
 				itemIndex: i,
 				qs: {
-					jobId: idOf(context, 'jobId', i),
-					applied: who === 'all' ? undefined : who === 'applied',
+					jobId: chosenId(filters.jobId),
+					applied: filters.applied,
 					limit: number('limit', 50),
 				},
 			});
