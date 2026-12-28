@@ -1,0 +1,86 @@
+{
+	"name": "@jobiba/n8n-nodes-jobiba",
+	"version": "0.1.0",
+	"description": "AI job search and recruitment automation for n8n: get new jobs that match a search, post jobs, track applicants, move hiring stages, add leads and read pay data with Jobiba.",
+	"license": "MIT",
+	"homepage": "https://jobiba.com/developers/n8n-integration",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"n8n-nodes",
+		"jobiba",
+		"jobs",
+		"job-search",
+		"ai-job-search",
+		"job-search-automation",
+		"job-alerts",
+		"jobs-api",
+		"ai-agent",
+		"ai-tools",
+		"job-board",
+		"job-posting",
+		"recruitment",
+		"recruitment-automation",
+		"recruiting",
+		"hiring",
+		"applicant-tracking",
+		"ats",
+		"hr",
+		"hr-automation",
+		"salary-data"
+	],
+	"author": {
+		"name": "Jobiba",
+		"email": "info@jobiba.com",
+		"url": "https://jobiba.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Bhagsa123/n8n-nodes-jobiba.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Bhagsa123/n8n-nodes-jobiba/issues"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "npm run build && node --test test/*.test.js",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/JobibaHiringOAuth2Api.credentials.js",
+			"dist/credentials/JobibaJobsApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/JobibaJobs/JobibaJobs.node.js",
+			"dist/nodes/JobibaJobs/JobibaJobsTrigger.node.js",
+			"dist/nodes/JobibaHiring/JobibaHiring.node.js",
+			"dist/nodes/JobibaHiring/JobibaHiringTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "^1.7.4",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

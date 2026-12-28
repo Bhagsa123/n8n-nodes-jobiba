@@ -1,0 +1,91 @@
+{
+  "name": "Post jobs from a Google Sheet",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## A new row becomes a job\nPut the address of your sheet into **New row**. Its columns: ID, Title, Description, Location, Pay from, Pay to, Currency, Period (MONTH, YEAR, HOUR…).\n\n**Your Reference** is the ID column: the same ID never posts twice.\nA person at Jobiba reads each new job before it goes live.",
+        "width": 460,
+        "height": 220
+      }
+    },
+    {
+      "id": "new-row",
+      "name": "New row",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0"
+        },
+        "event": "rowAdded",
+        "options": {}
+      }
+    },
+    {
+      "id": "post-job",
+      "name": "Post job",
+      "type": "@jobiba/n8n-nodes-jobiba.jobibaHiring",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "job",
+        "operation": "post",
+        "title": "={{ $json.Title }}",
+        "description": "={{ $json.Description }}",
+        "location": "={{ $json.Location }}",
+        "additionalFields": {
+          "payMin": "={{ $json['Pay from'] }}",
+          "payMax": "={{ $json['Pay to'] }}",
+          "payCurrency": "={{ $json.Currency }}",
+          "payPeriod": "={{ $json.Period }}",
+          "reference": "={{ String($json.ID) }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New row": {
+      "main": [
+        [
+          {
+            "node": "Post job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

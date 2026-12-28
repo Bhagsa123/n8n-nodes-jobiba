@@ -1,0 +1,131 @@
+{
+  "name": "Form answers to leads, with the apply link by Gmail",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## People who answer your form\n1. Choose the job in **Add lead**.\n2. Connect your own Gmail in the last step: Jobiba does not contact a lead.\n\nAdd only people who gave you their details for hiring.",
+        "width": 460,
+        "height": 220
+      }
+    },
+    {
+      "id": "form",
+      "name": "Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Hear about this job",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "You may contact me about this job",
+              "fieldType": "checkbox",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "webhookId": "8f0f6f52-5b0e-4b0c-9d7a-5a4f3f1f0b11"
+    },
+    {
+      "id": "add-lead",
+      "name": "Add lead",
+      "type": "@jobiba/n8n-nodes-jobiba.jobibaHiring",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "lead",
+        "operation": "add",
+        "jobId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "email": "={{ $json.Email }}",
+        "additionalFields": {
+          "name": "={{ $json.Name }}",
+          "source": "n8n form",
+          "consent": "Ticked: You may contact me about this job"
+        }
+      }
+    },
+    {
+      "id": "send-the-apply-link",
+      "name": "Send the apply link",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ 'Apply for ' + $json.jobTitle }}",
+        "emailType": "text",
+        "message": "=Hi {{ $json.name }},\n\nThank you for your interest in {{ $json.jobTitle }}.\nSee the job and apply here: {{ $json.applyLink }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Form": {
+      "main": [
+        [
+          {
+            "node": "Add lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add lead": {
+      "main": [
+        [
+          {
+            "node": "Send the apply link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

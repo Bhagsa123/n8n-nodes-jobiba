@@ -1,0 +1,126 @@
+{
+  "name": "New jobs that match a search, to Google Sheets and Telegram",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Your own job alert\n1. Open **New job** and set the job title, country and other filters.\n2. Put the address of your sheet into the sheet step. Its columns: Job, Company, Place, Pay, Listed, Link.\n3. Put your Telegram chat ID in the last step.\n\nNo Jobiba account is needed. On n8n Cloud add a free API key from jobiba.com/job-feeds/api.",
+        "width": 460,
+        "height": 220
+      }
+    },
+    {
+      "id": "new-job",
+      "name": "New job",
+      "type": "@jobiba/n8n-nodes-jobiba.jobibaJobsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "event": "newJob",
+        "keyword": "data analyst",
+        "filters": {
+          "country": "US",
+          "workMode": "REMOTE"
+        }
+      }
+    },
+    {
+      "id": "add-to-sheet",
+      "name": "Add to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Job": "={{ $json.title }}",
+            "Company": "={{ $json.company }}",
+            "Place": "={{ $json.location }}",
+            "Pay": "={{ $json.salaryMin ? `${$json.salaryCurrency} ${$json.salaryMin} to ${$json.salaryMax ?? $json.salaryMin} a ${$json.salaryPeriod?.toLowerCase()}` : 'Not listed' }}",
+            "Listed": "={{ $json.createdAt }}",
+            "Link": "={{ $json.url }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-message",
+      "name": "Send message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "chatId": "",
+        "text": "={{ $('New job').item.json.title }}\n{{ $('New job').item.json.company }}, {{ $('New job').item.json.location }}\n{{ $('New job').item.json.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New job": {
+      "main": [
+        [
+          {
+            "node": "Add to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to sheet": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

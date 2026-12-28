@@ -1,0 +1,24 @@
+{
+	"node": "@jobiba/n8n-nodes-jobiba.jobibaHiringTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Miscellaneous", "Productivity"],
+	"alias": [
+		"hiring",
+		"recruitment",
+		"recruiting",
+		"HR",
+		"ATS",
+		"applicant tracking",
+		"applicants",
+		"candidates",
+		"job posting",
+		"post a job",
+		"interview",
+		"leads"
+	],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://jobiba.com/developers/n8n-integration" }],
+		"primaryDocumentation": [{ "url": "https://jobiba.com/developers/n8n-integration" }]
+	}
+}

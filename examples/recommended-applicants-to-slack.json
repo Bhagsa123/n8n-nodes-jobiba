@@ -1,0 +1,86 @@
+{
+  "name": "Applicants who fit well, to Slack",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Good applicants to the hiring manager\n1. Choose the job in **Recommended applicant**.\n2. Choose the Slack channel.\n\nThe score is Jobiba's fit check. The decision stays with you: nobody is moved or emailed here.",
+        "width": 460,
+        "height": 220
+      }
+    },
+    {
+      "id": "recommended-applicant",
+      "name": "Recommended applicant",
+      "type": "@jobiba/n8n-nodes-jobiba.jobibaHiringTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 15,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "event": "recommendedApplicant",
+        "jobId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "minScore": 70
+      }
+    },
+    {
+      "id": "tell-the-manager",
+      "name": "Tell the manager",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "={{ $json.name }} applied for {{ $json.jobTitle }}. Fit {{ $json.score }} of 100.\nWhy: {{ $json.reasons.join('; ') }}\nOpen: {{ $json.applicantsUrl }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Recommended applicant": {
+      "main": [
+        [
+          {
+            "node": "Tell the manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

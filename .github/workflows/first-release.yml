@@ -1,0 +1,40 @@
+# Sends the FIRST version to npm, once. A package that npm does not know yet
+# cannot have a trusted publisher, so publish.yml cannot make it.
+#
+# `npm stage publish` puts the version in npm's waiting room: nobody can install
+# it until a maintainer approves it on npmjs.com (Staged Packages, with 2FA).
+#
+# 1. npmjs.com, Access Tokens, Granular, permission "Read and write (stage only)"
+#    for the organisation: such a token can never publish by itself.
+# 2. Put it in this repository's secret NPM_STAGE_TOKEN, run this workflow, approve.
+# 3. Delete the token and the secret. Add the trusted publisher (workflow
+#    publish.yml) and make the next release within 48 hours, or npm drops it.
+name: First release (staged)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  stage:
+    name: Stage on npm
+    runs-on: ubuntu-latest
+    permissions:
+      # For the provenance statement n8n asks for.
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Stage
+        run: |
+          if [ -z "$NPM_STAGE_TOKEN" ]; then echo "::error::The secret NPM_STAGE_TOKEN is not set"; exit 1; fi
+          npm config set //registry.npmjs.org/:_authToken "$NPM_STAGE_TOKEN"
+          npx -y npm@11.21.3 stage publish --access public --provenance
+        env:
+          NPM_STAGE_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+          RELEASE_MODE: 'true'
